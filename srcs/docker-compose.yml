@@ -1,0 +1,76 @@
+services:
+ mariadb:
+  pull_policy: never
+  build: requirements/mariadb/.
+  image: mariadb:1.0
+  container_name: mariadb
+  volumes:
+   - db_data:/var/lib/mysql
+  env_file:
+   - ./.env
+  restart: always
+  networks:
+   - inception_network
+  secrets:
+   - MYSQL_ROOT_PASSWORD
+   - MYSQL_PASSWORD
+ wordpress:
+  pull_policy: never
+  build: requirements/wordpress/.
+  image: wordpress:1.0
+  container_name: wordpress
+  volumes:
+   - wp_data:/var/www/html
+  restart: always
+  depends_on:
+   - mariadb
+  networks:
+   - inception_network
+  env_file:
+   - ./.env
+  secrets:
+   - WORDPRESS_ADMIN_PASSWORD
+   - WORDPRESS_USER_PASSWORD
+   - MYSQL_PASSWORD
+ nginx:
+  pull_policy: never
+  build: requirements/nginx/.
+  image: nginx:1.0
+  container_name: nginx
+  ports:
+   - 443:443
+  restart: always
+  depends_on:
+   - wordpress
+  networks:
+   - inception_network 
+  volumes:
+   - wp_data:/var/www/html
+
+volumes:
+ wp_data:
+  name: wp_data
+  driver_opts:
+   type: none
+   o: bind
+   device: /home/osouadi/data/wp_data
+ db_data:
+  name: db_data
+  driver_opts:
+   type: none
+   o: bind
+   device: /home/osouadi/data/db_data
+
+networks:
+ inception_network:
+  name: inception_network
+
+secrets:
+ MYSQL_ROOT_PASSWORD:
+  file: ../secrets/MYSQL_ROOT_PASSWORD
+ MYSQL_PASSWORD:
+  file: ../secrets/MYSQL_PASSWORD
+ WORDPRESS_ADMIN_PASSWORD:
+  file: ../secrets/WORDPRESS_ADMIN_PASSWORD
+ WORDPRESS_USER_PASSWORD:
+  file: ../secrets/WORDPRESS_USER_PASSWORD
